@@ -609,3 +609,159 @@ So the **tree storage** is:
 **One-line memory trick:**
 
 > **BST Insert → RED → Check Parent → Check Uncle → Recolor/Rotate → Root BLACK.**
+
+
+in python :
+
+
+RED = 1
+BLACK = 0
+
+class Node:
+    def __init__(self, data):
+        self.data = data
+        self.color = RED
+        self.left = None
+        self.right = None
+        self.parent = None
+
+
+class RedBlackTree:
+    def __init__(self):
+        self.root = None
+
+    # Left Rotation
+    def leftRotate(self, x):
+        y = x.right
+        x.right = y.left
+
+        if y.left:
+            y.left.parent = x
+
+        y.parent = x.parent
+
+        if x.parent is None:
+            self.root = y
+        elif x == x.parent.left:
+            x.parent.left = y
+        else:
+            x.parent.right = y
+
+        y.left = x
+        x.parent = y
+
+    # Right Rotation
+    def rightRotate(self, x):
+        y = x.left
+        x.left = y.right
+
+        if y.right:
+            y.right.parent = x
+
+        y.parent = x.parent
+
+        if x.parent is None:
+            self.root = y
+        elif x == x.parent.right:
+            x.parent.right = y
+        else:
+            x.parent.left = y
+
+        y.right = x
+        x.parent = y
+
+    # Fix Red-Black Tree
+    def fixInsert(self, z):
+        while z != self.root and z.parent.color == RED:
+            p = z.parent
+            g = p.parent
+
+            if p == g.left:
+                u = g.right
+
+                if u and u.color == RED:
+                    p.color = BLACK
+                    u.color = BLACK
+                    g.color = RED
+                    z = g
+
+                else:
+                    if z == p.right:
+                        z = p
+                        self.leftRotate(z)
+                        p = z.parent
+                        g = p.parent
+
+                    p.color = BLACK
+                    g.color = RED
+                    self.rightRotate(g)
+
+            else:
+                u = g.left
+
+                if u and u.color == RED:
+                    p.color = BLACK
+                    u.color = BLACK
+                    g.color = RED
+                    z = g
+
+                else:
+                    if z == p.left:
+                        z = p
+                        self.rightRotate(z)
+                        p = z.parent
+                        g = p.parent
+
+                    p.color = BLACK
+                    g.color = RED
+                    self.leftRotate(g)
+
+        self.root.color = BLACK
+
+    # BST Insertion
+    def insert(self, x):
+        z = Node(x)
+        p = None
+        q = self.root
+
+        while q:
+            p = q
+            if x < q.data:
+                q = q.left
+            else:
+                q = q.right
+
+        z.parent = p
+
+        if p is None:
+            self.root = z
+        elif x < p.data:
+            p.left = z
+        else:
+            p.right = z
+
+        self.fixInsert(z)
+
+    # Inorder Traversal
+    def inorder(self, r):
+        if r:
+            self.inorder(r.left)
+            print(str(r.data) + "(" +
+                  ("R" if r.color == RED else "B") + ")", end=" ")
+            self.inorder(r.right)
+
+
+# Main Program
+t = RedBlackTree()
+
+n = int(input("Enter number of nodes: "))
+
+print("Enter elements:")
+a = list(map(int, input().split()))
+
+for i in range(n):
+    t.insert(a[i])
+
+print("Inorder Traversal:")
+t.inorder(t.root)
+
