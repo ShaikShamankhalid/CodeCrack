@@ -207,3 +207,28 @@ int main()
 
     return 0;
 }
+
+
+Exam view:
+
+#include <stdio.h>
+int main(){
+    int a,b,c,d,e,f,g,h,p,q,r,s,t,u,v;
+
+    scanf("%d%d%d%d%d%d%d%d",&a,&b,&c,&d,&e,&f,&g,&h);
+
+    p=(a+c)*(e+f);
+    q=(b+d)*(g+h);
+    r=(a-d)*(e+h);
+    s=a*(f-h);
+    t=(c+d)*e;
+    u=(a+b)*h;
+    v=d*(g-e);
+
+    printf("%d\n%d\n%d\n%d\n%d\n%d\n%d\n",p,q,r,s,t,u,v);
+
+    printf("%d %d\n",q+r-u-v,s+u);
+    printf("%d %d\n",t+v,p-r-s-t);
+
+    return 0;
+}
