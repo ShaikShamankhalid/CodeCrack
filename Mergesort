@@ -1,6 +1,6 @@
 Sort a given set of elements using the following methods and determine the time required to sort the elements.
-Repeat the experiment for diff erent values of n, the number of elements in the list to be sorted and plot a graph of
-the time taken versus n inputs. The elements can be read from a fi le or can be generated using the random number generator.
+Repeat the experiment for different values of n, the number of elements in the list to be sorted and plot a graph of
+the time taken versus n inputs. The elements can be read from a file or can be generated using the random number generator.
 a) Quick sort b) Merge sort
 CODE: 
 
