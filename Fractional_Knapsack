@@ -57,3 +57,44 @@ Enter weight and profit: 20 100
 Enter weight and profit: 30 120
 
 Maximum profit = 240.00
+
+Exam View Code :
+
+#include <stdio.h>
+int main(){
+	int n,i,j;
+	float t,cap,p[100],w[100],r[100],mp=0;
+	scanf("%d",&n);
+	scanf("%f",&cap);
+	for(i=0;i<n;i++)
+	{
+		scanf("%f %f",&p[i],&w[i]);
+		r[i]=p[i]/w[i];
+	}
+	for(i=0;i<n-1;i++)
+	{
+		for(j=i+1;j<n;j++)
+		{
+			if(r[i]<r[j])
+			{
+				t=p[i];p[i]=p[j];p[j]=t;
+				t=w[i];w[i]=w[j];w[j]=t;
+				t=r[i];r[i]=r[j];r[j]=t;
+			}
+		}
+	}
+	for(i=0;i<n;i++)
+	{
+		if(w[i]<=cap)
+		{
+			mp+=p[i];
+			cap-=w[i];
+		}
+		else
+		{
+			mp+=r[i]*cap;
+			break;
+		}
+	}
+	printf("%.2f",mp);
+}
