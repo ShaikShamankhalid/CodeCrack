@@ -1,0 +1,70 @@
+
+# Import libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.model_selection import train_test_split, KFold
+
+# Load dataset
+iris = load_iris()
+df = pd.DataFrame(iris.data, columns=iris.feature_names)
+df['species'] = iris.target_names[iris.target]
+
+# a) Load and visualize data
+print("Dataset:")
+print(df.head())
+
+plt.scatter(df.iloc[:, 0], df.iloc[:, 2])
+plt.xlabel("Sepal Length")
+plt.ylabel("Petal Length")
+plt.show()
+
+# b) Check and replace missing values
+df.loc[0, 'sepal length (cm)'] = np.nan
+
+print("Missing values:")
+print(df.isnull().sum())
+
+df.fillna(df.median(numeric_only=True), inplace=True)
+
+print("After replacing missing values:")
+print(df.isnull().sum())
+
+# c) Encode categorical data
+le = LabelEncoder()
+df['species'] = le.fit_transform(df['species'])
+
+print("Encoded data:")
+print(df.head())
+
+# d) Split into Training and Testing sets
+X = df.drop('species', axis=1)
+y = df['species']
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+print("Training data:", X_train.shape)
+print("Testing data:", X_test.shape)
+
+# e) Split dataset into K-folds
+kf = KFold(n_splits=5, shuffle=True, random_state=42)
+
+for i, (train, test) in enumerate(kf.split(X), 1):
+    print("Fold", i)
+    print("Training:", len(train))
+    print("Testing:", len(test))
+
+# f) Feature scaling
+sc = StandardScaler()
+
+X_train = sc.fit_transform(X_train)
+X_test = sc.transform(X_test)
+
+print("After feature scaling:")
+print(X_train[:5])
+
+print("All tasks completed successfully!")
