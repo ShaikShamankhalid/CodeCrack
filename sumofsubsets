@@ -65,3 +65,35 @@ Enter elements: 1 2 3 4
 Enter target sum: 5
 [1, 4]
 [2, 3]
+
+Simple Code:
+#include <stdio.h>
+int main()
+{
+    int a[20], n, m, i, j, sum;
+    printf("Enter n: ");
+    scanf("%d", &n);
+    printf("Enter elements: ");
+    for(i = 0; i < n; i++)
+        scanf("%d", &a[i]);
+    printf("Enter sum: ");
+    scanf("%d", &m);
+    // Generate all possible subsets
+    for(i = 1; i < (1 << n); i++)
+    {
+        sum = 0;
+        // Calculate subset sum
+        for(j = 0; j < n; j++)
+            if(i & (1 << j))
+                sum = sum + a[j];
+        // Check target sum
+        if(sum == m)
+        {
+            for(j = 0; j < n; j++)
+                if(i & (1 << j))
+                    printf("%d ", a[j]);
+            printf("\n");
+        }
+    }
+    return 0;
+}
