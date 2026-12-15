@@ -96,3 +96,42 @@ Middle element: 3
 Subarray: 4 5 
 Middle element: 4
 Element Found at position 4
+
+Simple code:
+#include<stdio.h>
+int main()
+{
+    int n,i,j,a[1000],mid,k,f=0;
+    printf("Enter element size");
+    scanf("%d",&n);
+    printf("Enter elements");
+    for(i=0;i<n;i++)
+    {
+        scanf("%d",&a[i]);
+    }
+    printf("Enter element to search");
+    scanf("%d",&k);
+    int low=0;
+    int high=n-1;
+    while(low<=high)
+    {
+        mid=(low+high)/2;
+        if(k==a[mid])
+        {
+            printf("Found at %d position",mid+1);
+            f=1;
+            break;
+        }
+        else if (k<a[mid])
+        {
+            high=mid-1;
+        }else
+        {
+            low=mid+1;
+        }
+    }
+    if(f==0)
+    {
+        printf("element not found");
+    }
+}
