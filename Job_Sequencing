@@ -71,8 +71,8 @@ int main(){
 	for (i=0;i<n;i++)
 	{
 		id[i]=i+1;
-		scanf("%d\n",&p[i]);
-		scanf("%d\n",&d[i]);
+		scanf("%d",&p[i]);
+		scanf("%d",&d[i]);
 		if (m<d[i])
 		{
 			m=d[i];
