@@ -1,0 +1,67 @@
+C code:
+#include <stdio.h>
+int a[20], b[20], n, sum;
+void subset(int i, int s, int k)
+{
+    int j;
+    // If target sum is reached, print subset
+    if(s == sum)
+    {
+        for(j = 0; j < k; j++)
+            printf("%d ", b[j]);
+        printf("\n");
+        return;
+    }
+    // Stop checking
+    if(i == n || s > sum)
+        return;
+    // Include current element
+    b[k] = a[i];
+    subset(i + 1, s + a[i], k + 1);
+    // Exclude current element
+    subset(i + 1, s, k);
+}
+int main()
+{
+    int i;
+    printf("Enter number of elements: ");
+    scanf("%d", &n);
+    printf("Enter elements: ");
+    for(i = 0; i < n; i++)
+        scanf("%d", &a[i]);
+    printf("Enter target sum: ");
+    scanf("%d", &sum);
+    subset(0, 0, 0);
+    return 0;
+}
+
+Output:
+Enter number of elements: 4
+Enter elements: 1 2 3 4
+Enter target sum: 5
+1 4
+2 3
+
+Python code:
+a = list(map(int, input("Enter elements: ").split()))
+n = len(a)
+sum = int(input("Enter target sum: "))
+def subset(i, s, b):
+    # If target sum is reached, print subset
+    if s == sum:
+        print(b)
+        return
+    # Stop checking
+    if i == n or s > sum:
+        return
+    # Include current element
+    subset(i+1, s+a[i], b+[a[i]])
+    # Exclude current element
+    subset(i+1, s, b)
+subset(0, 0, [])
+
+Output:
+Enter elements: 1 2 3 4
+Enter target sum: 5
+[1, 4]
+[2, 3]
