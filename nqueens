@@ -63,3 +63,49 @@ Q . . . .
 . . . . Q
 . Q . . .
 . . . Q .
+
+Commented code:
+#include <stdio.h>
+#include <stdlib.h>
+int a[20], n;
+void solve(int r)
+{
+    int i, j;
+    // If all queens are placed, print the board
+    if(r == n)
+    {
+        for(i = 0; i < n; i++)
+        {
+            for(j = 0; j < n; j++)
+                printf(a[i] == j ? " Q " : " . ");
+            printf("\n");
+        }
+        exit(0);
+    }
+    // Try every column in the current row
+    for(i = 0; i < n; i++)
+    {
+        // Check previous queens
+        for(j = 0; j < r; j++)
+        {
+            // Check same column and diagonal
+            if(a[j] == i || abs(a[j] - i) == r - j)
+                break;
+        }
+        // If position is safe, place the queen
+        if(j == r)
+        {
+            a[r] = i;
+            // Move to the next row
+            solve(r + 1);
+        }
+    }
+}
+int main()
+{
+    printf("Enter N: ");
+    scanf("%d", &n);
+    solve(0);  // Start from row 0
+    printf("No solution");
+    return 0;
+}
