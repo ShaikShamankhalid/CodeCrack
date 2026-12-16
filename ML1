@@ -183,3 +183,598 @@ plt.xlabel("Actual Grades")
 plt.ylabel("Predicted Grades")
 plt.legend()
 plt.show()
+
+set2:
+
+
+# SET-2: MACHINE LEARNING - HOUSE PRICE PREDICTION
+
+# Import Libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split, KFold, cross_val_score
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LinearRegression, Lasso
+from sklearn.feature_selection import SelectFromModel
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+
+# Create Dataset of 20 Houses
+data = {
+    'HouseID': range(1, 21),
+    'SquareFootage': [1000,1200,1500,1800,2000,2200,2500,1100,1300,1600,1900,2100,2300,2400,1700,1400,2600,2800,1250,1950],
+    'Bedrooms': [2,2,3,3,4,4,4,2,3,3,4,4,5,4,3,2,5,5,2,4],
+    'Bathrooms': [1,2,2,2,3,3,3,1,2,2,3,3,4,3,2,2,4,4,2,3],
+    'HouseAge': [10,8,5,7,4,3,2,12,9,6,5,4,3,2,8,10,1,2,9,5],
+    'LocalityType': ['Urban','Suburban','Urban','Rural','Urban','Suburban','Urban','Rural','Suburban','Urban','Rural','Urban','Suburban','Urban','Rural','Suburban','Urban','Urban','Rural','Suburban'],
+    'HousePrice': [40,45,55,60,75,80,95,35,48,58,65,78,90,92,62,50,100,110,42,70]
+}
+
+df = pd.DataFrame(data)
+
+# Add Some Null Values
+df.loc[2, 'SquareFootage'] = np.nan
+df.loc[5, 'Bedrooms'] = np.nan
+df.loc[8, 'HouseAge'] = np.nan
+df.loc[12, 'LocalityType'] = np.nan
+
+print("Original Dataset:\n", df)
+
+# (a) Load and Preprocess Dataset:
+# Handle Missing Values and Encode Categorical Variables
+
+df = df.drop('HouseID', axis=1)
+
+X = df.drop('HousePrice', axis=1)
+y = df['HousePrice']
+
+# Fill Numerical Missing Values
+X = X.copy()
+X[X.select_dtypes(include=np.number).columns] = X.select_dtypes(include=np.number).fillna(
+    X.select_dtypes(include=np.number).median()
+)
+
+# Encode Categorical Variables
+X = pd.get_dummies(X, columns=['LocalityType'], drop_first=True, dtype=int)
+
+print("\nPreprocessed Data:\n", X)
+
+# (b) Apply Embedded-Based Feature Selection
+# Using LASSO Regression
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+lasso_select = Lasso(alpha=0.1)
+lasso_select.fit(X_scaled, y)
+
+selector = SelectFromModel(lasso_select, prefit=True)
+X_selected = selector.transform(X_scaled)
+
+print("\nSelected Features:",
+      X.columns[selector.get_support()])
+
+# (c) Split Dataset into Training (80%), Validation (10%)
+# and Testing (10%)
+
+X_train, X_temp, y_train, y_temp = train_test_split(
+    X_selected, y, test_size=0.2, random_state=42)
+
+X_val, X_test, y_val, y_test = train_test_split(
+    X_temp, y_temp, test_size=0.5, random_state=42)
+
+print("\nTraining:", len(X_train))
+print("Validation:", len(X_val))
+print("Testing:", len(X_test))
+
+# (d) Train Multiple Linear Regression and LASSO Regression
+
+# Multiple Linear Regression
+mlr = LinearRegression()
+mlr.fit(X_train, y_train)
+
+# LASSO Regression
+lasso = Lasso(alpha=0.1)
+lasso.fit(X_train, y_train)
+
+print("\nMultiple Linear Regression Trained")
+print("LASSO Regression Trained")
+
+# (e) Evaluate Models using MSE and MAE
+
+p1 = mlr.predict(X_test)
+p2 = lasso.predict(X_test)
+
+print("\nMultiple Linear Regression Results")
+print("MSE:", mean_squared_error(y_test, p1))
+print("MAE:", mean_absolute_error(y_test, p1))
+
+print("\nLASSO Regression Results")
+print("MSE:", mean_squared_error(y_test, p2))
+print("MAE:", mean_absolute_error(y_test, p2))
+
+# K-Fold Cross Validation
+
+kf = KFold(n_splits=5, shuffle=True, random_state=42)
+
+scores1 = cross_val_score(
+    mlr, X_selected, y, cv=kf, scoring='neg_mean_squared_error')
+
+scores2 = cross_val_score(
+    lasso, X_selected, y, cv=kf, scoring='neg_mean_squared_error')
+
+print("\nK-Fold Cross Validation")
+print("MLR Mean MSE:", -scores1.mean())
+print("LASSO Mean MSE:", -scores2.mean())
+
+# Visualization
+
+import matplotlib.pyplot as plt
+
+plt.scatter(y_test, p1, label="Multiple Linear Regression")
+plt.scatter(y_test, p2, label="LASSO Regression")
+plt.xlabel("Actual House Price")
+plt.ylabel("Predicted House Price")
+plt.legend()
+plt.show()
+
+set3:
+
+
+# SET-3: MACHINE LEARNING - HEART DISEASE PREDICTION
+
+# Import Libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.feature_selection import RFE
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import (confusion_matrix, accuracy_score,
+                             precision_score, recall_score, f1_score)
+
+# Create Dataset of 20 Patients
+data = {
+    'PatientID': range(1, 21),
+    'Age': [45,50,35,60,55,40,65,48,52,38,70,42,58,46,62,36,54,49,67,41],
+    'Gender': ['Male','Female','Male','Male','Female','Female','Male','Male',
+               'Female','Male','Female','Male','Female','Male','Female',
+               'Female','Male','Female','Male','Female'],
+    'BloodPressure': [130,120,110,150,140,115,160,125,135,118,
+                     170,122,145,128,155,112,138,126,165,119],
+    'Cholesterol': [220,190,180,250,230,175,260,210,200,185,
+                    270,195,240,205,255,170,225,198,265,188],
+    'ExerciseLevel': ['Low','High','Medium','Low','Medium','High','Low',
+                      'Medium','High','High','Low','Medium','Low',
+                      'High','Low','High','Medium','High','Low','Medium'],
+    'HeartDisease': ['Yes','No','No','Yes','Yes','No','Yes','No','No','No',
+                     'Yes','No','Yes','No','Yes','No','Yes','No','Yes','No']
+}
+
+df = pd.DataFrame(data)
+
+# Add Some Null Values
+df.loc[2, 'Age'] = np.nan
+df.loc[5, 'BloodPressure'] = np.nan
+df.loc[8, 'Cholesterol'] = np.nan
+df.loc[12, 'Gender'] = np.nan
+df.loc[15, 'ExerciseLevel'] = np.nan
+
+print("Original Dataset:\n", df)
+
+# (a) Load and Preprocess Dataset:
+# Handle Missing Values and Encode Categorical Variables
+
+df = df.drop('PatientID', axis=1)
+
+# Fill Numerical Missing Values
+for col in df.select_dtypes(include=np.number).columns:
+    df[col] = df[col].fillna(df[col].median())
+
+# Fill Categorical Missing Values
+for col in df.select_dtypes(include='object').columns:
+    df[col] = df[col].fillna(df[col].mode()[0])
+
+# Encode Categorical Variables
+df = pd.get_dummies(df, columns=['Gender', 'ExerciseLevel'],
+                    drop_first=True, dtype=int)
+
+df['HeartDisease'] = df['HeartDisease'].map({'No': 0, 'Yes': 1})
+
+X = df.drop('HeartDisease', axis=1)
+y = df['HeartDisease']
+
+print("\nPreprocessed Dataset:\n", X)
+
+# (b) Apply Wrapper-Based Feature Selection
+# Using Recursive Feature Elimination (RFE)
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+model = LogisticRegression(max_iter=1000)
+
+selector = RFE(model, n_features_to_select=3)
+X_selected = selector.fit_transform(X_scaled, y)
+
+print("\nSelected Features:",
+      X.columns[selector.get_support()])
+
+# (c) Split Dataset into Training (80%), Validation (10%)
+# and Testing (10%)
+
+X_train, X_temp, y_train, y_temp = train_test_split(
+    X_selected, y, test_size=0.2, random_state=42, stratify=y)
+
+X_val, X_test, y_val, y_test = train_test_split(
+    X_temp, y_temp, test_size=0.5, random_state=42, stratify=y_temp)
+
+print("\nTraining:", len(X_train))
+print("Validation:", len(X_val))
+print("Testing:", len(X_test))
+
+# (d) Train Logistic Regression and KNN Models
+
+# Logistic Regression
+lr = LogisticRegression(max_iter=1000)
+lr.fit(X_train, y_train)
+
+# K-Nearest Neighbors
+knn = KNeighborsClassifier(n_neighbors=3)
+knn.fit(X_train, y_train)
+
+print("\nLogistic Regression Trained")
+print("KNN Trained")
+
+# (e) Evaluate Models using Confusion Matrix, Accuracy,
+# Precision, Recall and F1-Score
+
+# Logistic Regression Prediction
+p1 = lr.predict(X_test)
+
+print("\nLOGISTIC REGRESSION RESULTS")
+print("Confusion Matrix:\n", confusion_matrix(y_test, p1))
+print("Accuracy:", accuracy_score(y_test, p1))
+print("Precision:", precision_score(y_test, p1, zero_division=0))
+print("Recall:", recall_score(y_test, p1, zero_division=0))
+print("F1 Score:", f1_score(y_test, p1, zero_division=0))
+
+# KNN Prediction
+p2 = knn.predict(X_test)
+
+print("\nKNN RESULTS")
+print("Confusion Matrix:\n", confusion_matrix(y_test, p2))
+print("Accuracy:", accuracy_score(y_test, p2))
+print("Precision:", precision_score(y_test, p2, zero_division=0))
+print("Recall:", recall_score(y_test, p2, zero_division=0))
+print("F1 Score:", f1_score(y_test, p2, zero_division=0))
+
+# Visualization
+import matplotlib.pyplot as plt
+from sklearn.metrics import ConfusionMatrixDisplay
+
+ConfusionMatrixDisplay.from_predictions(y_test, p1)
+plt.title("Logistic Regression")
+plt.show()
+
+ConfusionMatrixDisplay.from_predictions(y_test, p2)
+plt.title("KNN")
+plt.show()
+
+set4:
+
+
+# SET-4: MACHINE LEARNING - FUZZY KNN
+
+# Import Libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.feature_selection import RFE
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.decomposition import PCA
+from sklearn.metrics import accuracy_score, precision_score
+from sklearn.metrics import recall_score, f1_score
+
+# Create Dataset of 20 Employees
+data = {
+    'EmployeeID': range(1, 21),
+    'Age': [22,25,28,30,32,35,38,40,27,29,33,36,39,42,31,26,34,37,41,24],
+    'ExperienceYears': [1,2,4,5,7,9,12,15,3,4,8,10,14,18,6,2,9,11,16,1],
+    'Department': ['IT','HR','Sales','IT','Finance','HR','IT','Sales',
+                   'Finance','IT','HR','Sales','IT','Finance','HR',
+                   'Sales','IT','Finance','HR','Sales'],
+    'EducationLevel': ['UG','PG','UG','PG','PG','UG','PG','PG',
+                       'UG','PG','UG','PG','PG','PG','UG','UG',
+                       'PG','PG','UG','UG'],
+    'Salary': [25000,30000,35000,40000,45000,50000,60000,70000,
+               32000,38000,48000,55000,65000,80000,42000,28000,
+               52000,62000,75000,27000]
+}
+
+df = pd.DataFrame(data)
+
+# Add Some Null Values
+df.loc[2, 'Age'] = np.nan
+df.loc[5, 'ExperienceYears'] = np.nan
+df.loc[8, 'Department'] = np.nan
+df.loc[12, 'EducationLevel'] = np.nan
+
+print("Original Dataset:\n", df)
+
+# (a) Load and Preprocess Dataset:
+# Handle Missing Values and Encode Categorical Variables
+
+df = df.drop('EmployeeID', axis=1)
+
+# Fill Numerical Missing Values
+for col in df.select_dtypes(include=np.number).columns:
+    df[col] = df[col].fillna(df[col].median())
+
+# Fill Categorical Missing Values
+for col in df.select_dtypes(include='object').columns:
+    df[col] = df[col].fillna(df[col].mode()[0])
+
+# Convert Salary into Low and High Classes
+df['SalaryLevel'] = (df['Salary'] > df['Salary'].median()).astype(int)
+df = df.drop('Salary', axis=1)
+
+# Encode Categorical Variables
+df = pd.get_dummies(df, drop_first=True, dtype=int)
+
+X = df.drop('SalaryLevel', axis=1)
+y = df['SalaryLevel']
+
+print("\nPreprocessed Dataset:\n", X)
+
+# (b) Apply Wrapper-Based Feature Selection using RFE
+
+# (c) Split Dataset into Training (80%), Validation (10%)
+# and Testing (10%)
+
+X_train, X_temp, y_train, y_temp = train_test_split(
+    X, y, test_size=0.2, random_state=42)
+
+X_val, X_test, y_val, y_test = train_test_split(
+    X_temp, y_temp, test_size=0.5, random_state=42)
+
+# Feature Scaling
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_val = scaler.transform(X_val)
+X_test = scaler.transform(X_test)
+
+# Wrapper Feature Selection
+selector = RFE(
+    RandomForestClassifier(n_estimators=50, random_state=42),
+    n_features_to_select=3
+)
+
+X_train = selector.fit_transform(X_train, y_train)
+X_val = selector.transform(X_val)
+X_test = selector.transform(X_test)
+
+print("\nSelected Features:",
+      X.columns[selector.get_support()])
+
+print("Training:", len(X_train))
+print("Validation:", len(X_val))
+print("Testing:", len(X_test))
+
+# (d) Apply Dimensionality Reduction using PCA
+
+pca = PCA(n_components=2)
+
+X_train_pca = pca.fit_transform(X_train)
+X_val_pca = pca.transform(X_val)
+X_test_pca = pca.transform(X_test)
+
+print("\nPCA Applied Successfully")
+print("Reduced Features:", X_train_pca.shape[1])
+
+# Fuzzy KNN Function
+
+def fuzzy_knn(X_train, y_train, X_test, k=3, m=2):
+    predictions = []
+
+    for x in X_test:
+        distances = np.sqrt(np.sum((X_train - x)**2, axis=1))
+        idx = np.argsort(distances)[:k]
+        d = distances[idx]
+
+        if np.any(d == 0):
+            weights = (d == 0).astype(float)
+        else:
+            weights = 1 / (d ** (2 / (m - 1)))
+
+        classes = np.unique(y_train)
+        membership = [
+            weights[y_train.iloc[idx].values == c].sum()
+            for c in classes
+        ]
+
+        predictions.append(classes[np.argmax(membership)])
+
+    return np.array(predictions)
+
+# (e) Train Fuzzy KNN Before and After PCA
+# Before Dimensionality Reduction
+
+pred_before = fuzzy_knn(
+    X_train, y_train, X_test, k=3
+)
+
+# After Dimensionality Reduction
+
+pred_after = fuzzy_knn(
+    X_train_pca, y_train, X_test_pca, k=3
+)
+
+# Evaluate Model Performance
+
+def evaluate(y_test, pred):
+    print("Accuracy:", accuracy_score(y_test, pred))
+    print("Precision:", precision_score(y_test, pred, zero_division=0))
+    print("Recall:", recall_score(y_test, pred, zero_division=0))
+    print("F1 Score:", f1_score(y_test, pred, zero_division=0))
+
+print("\nFUZZY KNN BEFORE PCA")
+evaluate(y_test, pred_before)
+
+print("\nFUZZY KNN AFTER PCA")
+evaluate(y_test, pred_after)
+
+# Compare Results
+
+print("\nMODEL COMPARISON")
+print("Before PCA Accuracy:", accuracy_score(y_test, pred_before))
+print("After PCA Accuracy:", accuracy_score(y_test, pred_after))
+
+# Visualization
+
+import matplotlib.pyplot as plt
+
+plt.bar(['Before PCA', 'After PCA'],
+        [accuracy_score(y_test, pred_before),
+         accuracy_score(y_test, pred_after)])
+
+plt.ylabel("Accuracy")
+plt.title("Fuzzy KNN Performance Comparison")
+plt.show()
+
+set5:
+
+
+# SET-5: MACHINE LEARNING - CUSTOMER PURCHASE PREDICTION
+
+# Import Libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import (confusion_matrix, accuracy_score,
+                             precision_score, recall_score, f1_score)
+
+# Create Dataset of 20 Customers
+data = {
+    'CustomerID': range(1, 21),
+    'Age': [22,25,30,35,40,28,45,32,38,24,50,29,42,36,26,48,33,39,27,44],
+    'Gender': ['Male','Female','Male','Female','Male','Female','Male',
+               'Female','Male','Female','Male','Female','Male','Female',
+               'Male','Female','Male','Female','Male','Female'],
+    'AnnualIncome': [25000,30000,40000,45000,60000,35000,70000,50000,
+                     55000,28000,80000,38000,75000,52000,32000,85000,
+                     48000,65000,33000,72000],
+    'SpendingScore': [30,60,40,70,80,65,35,75,55,45,25,68,30,72,50,20,78,58,62,38],
+    'PurchaseStatus': ['No','Yes','No','Yes','Yes','Yes','No','Yes','Yes','No',
+                       'No','Yes','No','Yes','Yes','No','Yes','Yes','Yes','No']
+}
+
+df = pd.DataFrame(data)
+
+# Add Some Null Values
+df.loc[2, 'Age'] = np.nan
+df.loc[5, 'AnnualIncome'] = np.nan
+df.loc[8, 'SpendingScore'] = np.nan
+df.loc[12, 'Gender'] = np.nan
+
+print("Original Dataset:\n", df)
+
+# (a) Load and Preprocess Dataset:
+# Handle Missing Values and Encode Categorical Variables
+
+df = df.drop('CustomerID', axis=1)
+
+# Fill Numerical Missing Values
+for col in df.select_dtypes(include=np.number).columns:
+    df[col] = df[col].fillna(df[col].median())
+
+# Fill Categorical Missing Values
+for col in df.select_dtypes(include='object').columns:
+    df[col] = df[col].fillna(df[col].mode()[0])
+
+# Encode Categorical Variables
+df['Gender'] = df['Gender'].map({'Male': 1, 'Female': 0})
+df['PurchaseStatus'] = df['PurchaseStatus'].map({'No': 0, 'Yes': 1})
+
+X = df.drop('PurchaseStatus', axis=1)
+y = df['PurchaseStatus']
+
+print("\nPreprocessed Dataset:\n", X)
+
+# (b) Apply Filter-Based Feature Selection
+
+selector = SelectKBest(score_func=f_classif, k=2)
+X_selected = selector.fit_transform(X, y)
+
+print("\nSelected Features:",
+      X.columns[selector.get_support()])
+
+# (c) Split Dataset into Training (80%), Validation (10%)
+# and Testing (10%)
+
+X_train, X_temp, y_train, y_temp = train_test_split(
+    X_selected, y, test_size=0.2, random_state=42, stratify=y)
+
+X_val, X_test, y_val, y_test = train_test_split(
+    X_temp, y_temp, test_size=0.5, random_state=42, stratify=y_temp)
+
+print("\nTraining:", len(X_train))
+print("Validation:", len(X_val))
+print("Testing:", len(X_test))
+
+# Feature Scaling for KNN
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_val = scaler.transform(X_val)
+X_test = scaler.transform(X_test)
+
+# (d) Train CART and KNN Classifiers
+
+# CART - Decision Tree Classifier
+cart = DecisionTreeClassifier(random_state=42)
+cart.fit(X_train, y_train)
+
+# K-Nearest Neighbors Classifier
+knn = KNeighborsClassifier(n_neighbors=3)
+knn.fit(X_train, y_train)
+
+print("\nCART Model Trained")
+print("KNN Model Trained")
+
+# (e) Evaluate Models using Confusion Matrix, Accuracy,
+# Precision, Recall and F1-Score
+
+# CART Prediction
+p1 = cart.predict(X_test)
+
+print("\nCART RESULTS")
+print("Confusion Matrix:\n", confusion_matrix(y_test, p1))
+print("Accuracy:", accuracy_score(y_test, p1))
+print("Precision:", precision_score(y_test, p1, zero_division=0))
+print("Recall:", recall_score(y_test, p1, zero_division=0))
+print("F1 Score:", f1_score(y_test, p1, zero_division=0))
+
+# KNN Prediction
+p2 = knn.predict(X_test)
+
+print("\nKNN RESULTS")
+print("Confusion Matrix:\n", confusion_matrix(y_test, p2))
+print("Accuracy:", accuracy_score(y_test, p2))
+print("Precision:", precision_score(y_test, p2, zero_division=0))
+print("Recall:", recall_score(y_test, p2, zero_division=0))
+print("F1 Score:", f1_score(y_test, p2, zero_division=0))
+
+# Visualization of Model Accuracy
+plt.bar(['CART', 'KNN'],
+        [accuracy_score(y_test, p1), accuracy_score(y_test, p2)])
+
+plt.ylabel("Accuracy")
+plt.title("CART vs KNN Performance")
+plt.show()
