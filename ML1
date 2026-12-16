@@ -68,3 +68,118 @@ print("After feature scaling:")
 print(X_train[:5])
 
 print("All tasks completed successfully!")
+
+
+set1:
+
+# SET-1: MACHINE LEARNING - REGRESSION
+
+# Import Libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.feature_selection import SelectKBest, f_regression
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+
+# Create Dataset of 20 Students
+data = {
+    'StudentID': range(1, 21),
+    'Age': [20,21,19,22,20,21,19,20,22,21,20,19,22,21,20,19,21,22,20,21],
+    'StudyHours': [2,3,4,5,np.nan,6,7,3,8,5,4,6,7,np.nan,9,8,5,6,7,4],
+    'Attendance': [60,65,70,75,80,np.nan,85,65,90,75,70,80,85,60,95,90,75,80,85,70],
+    'InternalMarks': [30,35,40,45,50,55,60,35,65,45,40,55,60,30,70,65,45,55,60,40],
+    'ProjectScore': [35,40,45,50,55,60,65,40,np.nan,50,45,60,65,35,75,70,50,60,65,45],
+    'FinalGrade': [35,40,45,50,55,60,65,40,75,50,45,60,65,35,80,75,50,60,65,45]
+}
+
+df = pd.DataFrame(data)
+print("Original Dataset:\n", df)
+
+# (a) Load and preprocess dataset:
+# Handle missing values and encode categorical variables
+
+df = df.drop('StudentID', axis=1)
+X = df.drop('FinalGrade', axis=1)
+y = df['FinalGrade']
+
+X = X.fillna(X.median())
+
+print("\nMissing Values:\n", X.isnull().sum())
+
+# (b) Apply Filter-Based Feature Selection
+
+selector = SelectKBest(score_func=f_regression, k=3)
+X = selector.fit_transform(X, y)
+
+print("\nSelected Features:", 
+      df.drop('FinalGrade', axis=1).columns[selector.get_support()])
+
+# (c) Split Dataset into Training (80%), Validation (10%)
+# and Testing (10%)
+
+X_train, X_temp, y_train, y_temp = train_test_split(
+    X, y, test_size=0.2, random_state=42)
+
+X_val, X_test, y_val, y_test = train_test_split(
+    X_temp, y_temp, test_size=0.5, random_state=42)
+
+print("\nTraining:", len(X_train))
+print("Validation:", len(X_val))
+print("Testing:", len(X_test))
+
+# (d) Train Simple Linear Regression and Ridge Regression
+
+# Simple Linear Regression using StudyHours
+X1 = df[['StudyHours']].fillna(df['StudyHours'].median())
+
+A_train, A_temp, b_train, b_temp = train_test_split(
+    X1, y, test_size=0.2, random_state=42)
+
+A_val, A_test, b_val, b_test = train_test_split(
+    A_temp, b_temp, test_size=0.5, random_state=42)
+
+lr = LinearRegression()
+lr.fit(A_train, b_train)
+
+# Ridge Regression using selected features
+scaler = StandardScaler()
+R_train = scaler.fit_transform(X_train)
+R_val = scaler.transform(X_val)
+R_test = scaler.transform(X_test)
+
+ridge = Ridge(alpha=1.0)
+ridge.fit(R_train, y_train)
+
+print("\nLinear Regression Trained")
+print("Ridge Regression Trained")
+
+# (e) Evaluate Models using MSE and MAE
+# Analyze Bias-Variance Trade-off
+
+p1 = lr.predict(A_test)
+p2 = ridge.predict(R_test)
+
+print("\nLinear Regression Results")
+print("MSE:", mean_squared_error(b_test, p1))
+print("MAE:", mean_absolute_error(b_test, p1))
+
+print("\nRidge Regression Results")
+print("MSE:", mean_squared_error(y_test, p2))
+print("MAE:", mean_absolute_error(y_test, p2))
+
+print("\nBias-Variance Analysis:")
+print("Linear Regression: May have higher variance.")
+print("Ridge Regression: Reduces variance using regularization.")
+print("Ridge may increase bias slightly.")
+
+# Visualization
+import matplotlib.pyplot as plt
+
+plt.scatter(b_test, p1, label="Linear Regression")
+plt.scatter(y_test, p2, label="Ridge Regression")
+plt.xlabel("Actual Grades")
+plt.ylabel("Predicted Grades")
+plt.legend()
+plt.show()
